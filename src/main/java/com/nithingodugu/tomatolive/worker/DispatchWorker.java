@@ -2,6 +2,7 @@ package com.nithingodugu.tomatolive.worker;
 
 import com.nithingodugu.tomatolive.service.DispatchService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "tomato.worker", matchIfMissing = true)
 @RequiredArgsConstructor
 public class DispatchWorker {
     private final JdbcTemplate db;

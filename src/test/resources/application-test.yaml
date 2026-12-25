@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:test;MODE=PostgreSQL;LOCK_TIMEOUT=10000
+tomato:
+  worker: false
+  jwt: ${random.uuid}
+  webhook: ${random.uuid}
+  eval: true
