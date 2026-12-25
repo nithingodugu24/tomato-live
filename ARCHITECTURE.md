@@ -94,6 +94,6 @@ Ops can see pending payment, restaurant confirmation, rider search and offline r
 
 ## Verification and limits
 
-The tests use Spring MVC and H2 with parallel calls, including deliberately stale offers. The simulator uses real HTTP and the scheduled worker. A local run with 300 orders, 100 riders and two slots per rider verified every delivery in 22.7 seconds on file-backed H2. This measures an accelerated local workload, not a production SLA.
+The tests use Spring MVC and H2 with parallel calls, including deliberately stale offers. The simulator uses real HTTP and the scheduled worker. A local run of the packaged JAR with 300 orders, 100 riders and two slots per rider verified every delivery in 16.8 seconds on file-backed H2. The simulation accelerates pickup and delivery. Production latency will depend on network, database and rider response time.
 
 File-backed H2 makes the demo easy to run. PostgreSQL is an option for external storage. The worker currently recomputes occupied slots from active rows for each match. At a larger fleet size the next steps would be restricting this query to local candidates, measuring query plans, splitting the worker by zone and archiving old attempts. The evaluation hook is for synthetic accounts only.

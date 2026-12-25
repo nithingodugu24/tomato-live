@@ -15,7 +15,7 @@ python scripts/demo.py init
 
 On Windows use `.\mvnw.cmd spring-boot:run`. Open [/docs](http://localhost:8080/docs) for Swagger UI. The OpenAPI JSON is at `/v3/api-docs`. Health check is `GET /health`.
 
-The default database is H2 in `./data`. For PostgreSQL, create an empty database and set `DB_URL` (JDBC URL), `DB_USER` and `DB_PASSWORD`. Spring runs [schema.sql](src/main/resources/schema.sql) at startup.
+The tested database is H2 in `./data`. PostgreSQL configuration is available but unverified. To try it, create an empty database and set `DB_URL` (JDBC URL), `DB_USER` and `DB_PASSWORD`. Spring runs [schema.sql](src/main/resources/schema.sql) at startup.
 
 ## Test logins
 

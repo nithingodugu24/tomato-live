@@ -4,7 +4,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nithingodugu.tomatolive.dto.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.DataClassRowMapper;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +19,11 @@ public class OrderService {
     private final JdbcTemplate db;
     private final ObjectMapper mapper;
     private final ApplicationEventPublisher events;
-    private final DataClassRowMapper<OrderResponse> rowMapper = new DataClassRowMapper<>(OrderResponse.class);
+    private final RowMapper<OrderResponse> rowMapper = (rs, i) -> new OrderResponse(
+            rs.getString("id"), rs.getString("customer_id"), rs.getString("restaurant_id"),
+            rs.getString("rider_id"), rs.getString("status"), rs.getBigDecimal("total"),
+            rs.getBoolean("paid"), rs.getDouble("lat"), rs.getDouble("lng"),
+            rs.getLong("created_at"), rs.getLong("updated_at"));
 
     @Transactional
     public OrderResponse createOrder(Actor user, String key, CreateOrderRequest request) {
