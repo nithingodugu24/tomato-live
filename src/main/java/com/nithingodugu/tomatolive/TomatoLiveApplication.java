@@ -25,4 +25,10 @@ public class TomatoLiveApplication {
     public String home() {
         return "redirect:/docs";
     }
+
+    @GetMapping("/health")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public String health() {
+        return "ok";
+    }
 }
