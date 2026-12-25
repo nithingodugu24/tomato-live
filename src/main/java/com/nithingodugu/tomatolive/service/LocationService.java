@@ -2,13 +2,10 @@ package com.nithingodugu.tomatolive.service;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
-
 import com.nithingodugu.tomatolive.dto.Location;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
 import java.util.*;
-
 import static java.lang.Math.*;
 
 @Service

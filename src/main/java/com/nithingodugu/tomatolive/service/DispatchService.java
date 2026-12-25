@@ -1,8 +1,8 @@
 package com.nithingodugu.tomatolive.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
-
 import com.nithingodugu.tomatolive.dto.*;
 import com.nithingodugu.tomatolive.service.LocationService.Nearby;
 import lombok.RequiredArgsConstructor;
@@ -10,9 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.util.*;
-
 import static org.springframework.http.HttpStatus.CONFLICT;
 
 @Service
@@ -21,6 +19,7 @@ public class DispatchService {
     private final JdbcTemplate db;
     private final OrderService orders;
     private final LocationService locations;
+    private final ApplicationEventPublisher events;
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Offer(String offerId, String orderId, long expiresAt) {}
@@ -119,6 +118,8 @@ public class DispatchService {
             throw new ResponseStatusException(CONFLICT, "Offer expired");
         db.update("update orders set rider_id=?, updated_at=? where id=?", rider, now, id);
         db.update("delete from dispatch_queue where order_id=?", id);
-        return orders.find(id, false);
+        OrderResponse result = orders.find(id, false);
+        events.publishEvent(result);
+        return result;
     }
 }

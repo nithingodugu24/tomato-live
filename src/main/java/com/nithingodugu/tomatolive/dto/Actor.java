@@ -1,7 +1,6 @@
 package com.nithingodugu.tomatolive.dto;
 
 import org.springframework.web.server.ResponseStatusException;
-
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 
 public record Actor(String id, String role) {

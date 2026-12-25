@@ -2,7 +2,6 @@ package com.nithingodugu.tomatolive.controller;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
-
 import com.nithingodugu.tomatolive.config.JwtConfig;
 import com.nithingodugu.tomatolive.dto.Location;
 import jakarta.validation.Valid;
@@ -12,7 +11,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.*;
 
 @RestController

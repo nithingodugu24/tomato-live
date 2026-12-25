@@ -1,14 +1,13 @@
 package com.nithingodugu.tomatolive.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.math.BigDecimal;
-
 import static org.springframework.http.HttpStatus.CONFLICT;
 
 @Service
@@ -16,6 +15,7 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 public class PaymentService {
     private final JdbcTemplate db;
     private final OrderService orders;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void pay(String eventId, String id, BigDecimal amount) {
@@ -32,5 +32,6 @@ public class PaymentService {
             throw new ResponseStatusException(CONFLICT, "Payment already processed");
         }
         db.update("update orders set paid=true, updated_at=? where id=?", now, id);
+        events.publishEvent(orders.find(id, false));
     }
 }

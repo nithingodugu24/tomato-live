@@ -1,5 +1,6 @@
 package com.nithingodugu.tomatolive.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nithingodugu.tomatolive.dto.*;
 import lombok.RequiredArgsConstructor;
@@ -8,10 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.math.BigDecimal;
 import java.util.UUID;
-
 import static org.springframework.http.HttpStatus.*;
 
 @Service
@@ -19,6 +18,7 @@ import static org.springframework.http.HttpStatus.*;
 public class OrderService {
     private final JdbcTemplate db;
     private final ObjectMapper mapper;
+    private final ApplicationEventPublisher events;
     private final DataClassRowMapper<OrderResponse> rowMapper = new DataClassRowMapper<>(OrderResponse.class);
 
     @Transactional
@@ -115,6 +115,8 @@ public class OrderService {
             db.update("delete from dispatch_queue where order_id=?", id);
             db.update("delete from offers where order_id=?", id);
         }
-        return find(id, false);
+        OrderResponse result = find(id, false);
+        events.publishEvent(result);
+        return result;
     }
 }
