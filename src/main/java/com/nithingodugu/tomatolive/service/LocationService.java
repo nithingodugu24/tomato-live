@@ -5,11 +5,22 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import com.nithingodugu.tomatolive.dto.Location;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import java.time.Clock;
 import java.util.*;
 import static java.lang.Math.*;
 
 @Service
 public class LocationService {
+    private final Clock clock;
+
+    public LocationService() {
+        this(Clock.systemUTC());
+    }
+
+    LocationService(Clock clock) {
+        this.clock = clock;
+    }
+
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Ping(String riderId, Location location, long seenAt) {}
     public record Nearby(String id, double km) {}
@@ -19,7 +30,7 @@ public class LocationService {
 
     public synchronized Ping update(String id, Location location) {
         remove(id);
-        Ping ping = new Ping(id, location, System.currentTimeMillis());
+        Ping ping = new Ping(id, location, clock.millis());
         latest.put(id, ping);
         byLatitude.computeIfAbsent(location.lat(), key -> new HashSet<>()).add(id);
         return ping;
@@ -36,7 +47,7 @@ public class LocationService {
 
     public synchronized Ping online(String id) {
         Ping ping = latest.get(id);
-        return ping != null && ping.seenAt() > System.currentTimeMillis() - 60000 ? ping : null;
+        return ping != null && ping.seenAt() > clock.millis() - 60000 ? ping : null;
     }
 
     @Scheduled(fixedDelay = 30000)

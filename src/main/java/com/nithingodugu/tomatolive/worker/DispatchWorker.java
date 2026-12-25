@@ -22,7 +22,7 @@ public class DispatchWorker {
                 String.class, System.currentTimeMillis());
         for (String id : jobs) {
             try {
-                dispatch.dispatch(id);
+                dispatch.dispatch(id, jobs.size() >= 25);
             } catch (RuntimeException e) {
                 log.error("Dispatch failed for {}", id, e);
                 db.update("update dispatch_queue set due_at=? where order_id=? and due_at<=?",

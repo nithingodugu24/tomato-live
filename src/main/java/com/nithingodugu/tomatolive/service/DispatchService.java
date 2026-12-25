@@ -47,7 +47,7 @@ public class DispatchService {
     }
 
     @Transactional
-    public void dispatch(String id) {
+    public void dispatch(String id, boolean surge) {
         var order = orders.find(id, true);
         if (!order.status().equals("READY") || order.riderId() != null) return;
         long now = System.currentTimeMillis();
@@ -56,10 +56,11 @@ public class DispatchService {
 
         db.update("delete from offers where order_id=? and expires_at<=?", id, now);
         Location pickup = pickup(order.restaurantId());
-        var nearby = locations.nearby(pickup, 5);
+        double radius = surge ? 8 : 5;
+        var nearby = locations.nearby(pickup, radius);
         if (!nearby.isEmpty()) {
             var rider = choose(id, nearby, now);
-            if (rider != null && reserve(id, rider, pickup)) return;
+            if (rider != null && reserve(id, rider, pickup, radius)) return;
         }
         db.update("update dispatch_queue set due_at=? where order_id=?", now + 1500, id);
     }
@@ -85,10 +86,10 @@ public class DispatchService {
                 .map(Nearby::id).orElse(null);
     }
 
-    private boolean reserve(String id, String rider, Location pickup) {
+    private boolean reserve(String id, String rider, Location pickup, double radius) {
         int capacity = lockRider(rider);
         var ping = locations.online(rider);
-        if (ping == null || LocationService.distance(pickup, ping.location()) > 5) return false;
+        if (ping == null || LocationService.distance(pickup, ping.location()) > radius) return false;
         if (carrying(rider) + offers(rider).size() >= capacity) return false;
 
         long sent = System.currentTimeMillis();

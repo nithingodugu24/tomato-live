@@ -166,7 +166,7 @@ class OrderFlowTest {
     void onlyOneAcceptWins() throws Exception {
         String id = ready();
         ping(rider, 0);
-        race(8, i -> { dispatch.dispatch(id); return true; });
+        race(8, i -> { dispatch.dispatch(id, false); return true; });
         var offers = dispatch.offers(id(rider));
         assertEquals(1, offers.size());
         List<Integer> codes = race(16, i -> accept(rider, offers.get(0).offerId()));
@@ -180,7 +180,7 @@ class OrderFlowTest {
         ping(rider, 0);
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < 8; i++) ids.add(ready());
-        race(ids.size(), i -> { dispatch.dispatch(ids.get(i)); return true; });
+        race(ids.size(), i -> { dispatch.dispatch(ids.get(i), false); return true; });
         var offers = dispatch.offers(id(rider));
         assertEquals(2, offers.size());
         assertEquals(List.of(200, 200), race(2, i -> accept(rider, offers.get(i).offerId())));
@@ -191,7 +191,7 @@ class OrderFlowTest {
         change(id, restaurant, "CANCELLED").andExpect(status().isConflict());
         change(id, rider, "DELIVERED").andExpect(status().isOk());
         db.update("update dispatch_queue set due_at=0");
-        ids.forEach(dispatch::dispatch);
+        ids.forEach(order -> dispatch.dispatch(order, false));
         assertEquals(1, dispatch.offers(id(rider)).size());
     }
 
@@ -200,12 +200,12 @@ class OrderFlowTest {
         ping(second, .01);
         ping(rider, .001);
         String id = ready();
-        dispatch.dispatch(id);
+        dispatch.dispatch(id, false);
         String old = dispatch.offers(id(rider)).get(0).offerId();
         db.update("update offers set expires_at=0 where order_id=?", id);
         assertEquals(409, accept(rider, old));
         db.update("update dispatch_queue set due_at=0 where order_id=?", id);
-        dispatch.dispatch(id);
+        dispatch.dispatch(id, false);
         assertEquals(409, accept(rider, old));
         assertEquals(200, accept(second, dispatch.offers(id(second)).get(0).offerId()));
     }
@@ -227,7 +227,7 @@ class OrderFlowTest {
     void streamTracksPickupAndDelivery() throws Exception {
         ping(rider, 0);
         String id = ready();
-        dispatch.dispatch(id);
+        dispatch.dispatch(id, false);
         String path = "/api/orders/" + id + "/track";
         mvc.perform(auth(get(path), other)).andExpect(status().isForbidden());
         var stream = mvc.perform(auth(get(path), customer)).andExpect(request().asyncStarted()).andReturn();
@@ -240,5 +240,45 @@ class OrderFlowTest {
         assertTrue(data.contains("PICKED_UP"));
         assertTrue(data.contains("DELIVERED"));
         assertTrue(data.contains("\"eta_seconds\":0"));
+    }
+
+    @Test
+    void surgeCanReachFurtherAndCancellationRemovesOffer() throws Exception {
+        String id = ready();
+        ping(rider, .06);
+        dispatch.dispatch(id, false);
+        assertTrue(dispatch.offers(id(rider)).isEmpty());
+
+        db.update("update dispatch_queue set due_at=0 where order_id=?", id);
+        dispatch.dispatch(id, true);
+        var offer = dispatch.offers(id(rider)).get(0);
+        change(id, restaurant, "CANCELLED").andExpect(status().isOk());
+        assertEquals(409, accept(rider, offer.offerId()));
+        assertTrue(dispatch.offers(id(rider)).isEmpty());
+    }
+
+    @Test
+    void extraOffersCannotBypassCapacityAtAcceptance() throws Exception {
+        ping(rider, 0);
+        List<String> offers = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            String id = ready();
+            String offer = UUID.randomUUID().toString();
+            offers.add(offer);
+            db.update("insert into offers(order_id,offer_id,rider_id,expires_at) values (?,?,?,?)",
+                    id, offer, id(rider), System.currentTimeMillis() + 30000);
+        }
+        var codes = race(5, i -> accept(rider, offers.get(i)));
+        assertEquals(2, Collections.frequency(codes, 200));
+        assertEquals(3, Collections.frequency(codes, 409));
+    }
+
+    @Test
+    void validatesLocationsAndRiderOwnership() throws Exception {
+        var path = "/api/riders/" + id(rider) + "/location";
+        mvc.perform(auth(post(path), rider).content("{\"lat\":91,\"lng\":2}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+        mvc.perform(auth(post(path), second).content("{\"lat\":1,\"lng\":2}"))
+                .andExpect(status().isForbidden());
     }
 }
