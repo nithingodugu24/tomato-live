@@ -1,5 +1,8 @@
 package com.nithingodugu.tomatolive.controller;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
 import com.nithingodugu.tomatolive.config.JwtConfig;
 import com.nithingodugu.tomatolive.dto.Location;
 import jakarta.validation.Valid;
@@ -19,6 +22,7 @@ public class EvalController {
     private final JdbcTemplate db;
     private final JwtConfig jwt;
 
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Setup(@Min(0) @Max(500) int riders, @Min(0) @Max(500) int restaurants,
                         @Min(0) @Max(500) int customers, @Valid @NotNull Location near,
                         @Min(1) @Max(10) Integer riderCapacity) {}

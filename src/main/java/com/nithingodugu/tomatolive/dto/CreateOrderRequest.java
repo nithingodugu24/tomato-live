@@ -1,11 +1,15 @@
 package com.nithingodugu.tomatolive.dto;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
 import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record CreateOrderRequest(
         @NotBlank @Size(max = 36) String restaurantId,
         @Positive @Digits(integer = 10, fraction = 2) @JsonAlias("amount") BigDecimal total,

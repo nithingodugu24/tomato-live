@@ -44,3 +44,11 @@ create table if not exists offers (
     expires_at bigint not null
 );
 create index if not exists rider_offers on offers(rider_id, expires_at);
+create index if not exists active_orders on orders(status, rider_id);
+
+create table if not exists attempts (
+    order_id varchar(36) references orders(id),
+    rider_id varchar(36) references actors(id),
+    sent_at bigint not null,
+    primary key(order_id, rider_id)
+);

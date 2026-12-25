@@ -1,7 +1,11 @@
 package com.nithingodugu.tomatolive.dto;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
 import java.math.BigDecimal;
 
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record OrderResponse(String id, String customerId, String restaurantId, String riderId,
                             String status, BigDecimal total, boolean paid, double lat, double lng,
                             long createdAt, long updatedAt) {

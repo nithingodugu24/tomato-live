@@ -1,5 +1,8 @@
 package com.nithingodugu.tomatolive.controller;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nithingodugu.tomatolive.service.PaymentService;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -38,6 +41,7 @@ public class PaymentController {
     @Value("${tomato.webhook}")
     private String secret;
 
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Data(@NotBlank @Size(max = 36) String orderId, @NotNull @Positive BigDecimal amount) {}
     public record Event(@NotBlank @Size(max = 160) String id, @NotBlank String type, @NotNull @Valid Data data) {}
 
