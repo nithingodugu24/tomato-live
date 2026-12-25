@@ -24,4 +24,12 @@ public class OrdersController {
     public OrderResponse getOrder(@RequestAttribute Actor actor, @PathVariable String id) {
         return orderService.getOrder(actor, id);
     }
+
+    public record UpdateStatus(@jakarta.validation.constraints.NotBlank String status) {}
+
+    @PostMapping("/{id}/status")
+    public OrderResponse updateStatus(@RequestAttribute Actor actor, @PathVariable String id,
+                                      @Valid @RequestBody UpdateStatus request) {
+        return orderService.updateStatus(actor, id, request.status());
+    }
 }

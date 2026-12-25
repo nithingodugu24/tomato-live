@@ -81,4 +81,40 @@ public class OrderService {
         if (!order.visibleTo(user)) throw new ResponseStatusException(FORBIDDEN, "Not your order");
         return order;
     }
+
+    @Transactional
+    public OrderResponse updateStatus(Actor user, String id, String next) {
+        OrderResponse order = find(id, true);
+        if (!order.visibleTo(user)) throw new ResponseStatusException(FORBIDDEN, "Not your order");
+        boolean restaurant = user.admin() || "restaurant".equals(user.role());
+        boolean rider = user.admin() || "rider".equals(user.role());
+        boolean allowed = switch (next) {
+            case "ACCEPTED", "READY" -> restaurant;
+            case "PICKED_UP", "DELIVERED" -> rider;
+            case "CANCELLED" -> restaurant || "customer".equals(user.role());
+            default -> throw new ResponseStatusException(BAD_REQUEST, "Invalid status");
+        };
+        if (!allowed) throw new ResponseStatusException(FORBIDDEN, "Cannot set this status");
+
+        boolean valid = switch (order.status()) {
+            case "PLACED" -> next.equals("CANCELLED") || (order.paid() && next.equals("ACCEPTED"));
+            case "ACCEPTED" -> next.equals("READY") || (restaurant && next.equals("CANCELLED"));
+            case "READY" -> (order.riderId() != null && next.equals("PICKED_UP"))
+                    || (restaurant && next.equals("CANCELLED"));
+            case "PICKED_UP" -> next.equals("DELIVERED");
+            default -> false;
+        };
+        if (!valid) throw new ResponseStatusException(CONFLICT,
+                !order.paid() ? "Payment required" : "Cannot go from " + order.status() + " to " + next);
+
+        long now = System.currentTimeMillis();
+        db.update("update orders set status=?, updated_at=? where id=?", next, now, id);
+        if (next.equals("READY")) {
+            db.update("insert into dispatch_queue(order_id,due_at) values (?,?)", id, now);
+        } else if (next.equals("CANCELLED")) {
+            db.update("delete from dispatch_queue where order_id=?", id);
+            db.update("delete from offers where order_id=?", id);
+        }
+        return find(id, false);
+    }
 }
